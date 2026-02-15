@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Octopus - Retro Simulation</title>
+    <link href="https://fonts.cdnfonts.com/css/digital-7-mono" rel="stylesheet">
+    <style>
+        :root {
+            /* Authentic Color Palette */
+            --case-gold-light: #e6dcb8;
+            --case-gold-dark: #cbb885;
+            --case-red: #8a1c1c;
+            --lcd-bg: #9ea792;
+            --lcd-shadow: rgba(0, 0, 0, 0.05);
+            --lcd-active: #1a1a1a;
+            --print-water: #28668e;
+            --print-boat: #8b4513;
+            --print-algae: #2d6e32;
+            --print-chest: #a0522d;
+            --print-wreck: #5d4037;
+        }
+
+        body {
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+
+        .device-case {
+            position: relative;
+            width: 820px;
+            height: 520px;
+            background: linear-gradient(135deg, var(--case-gold-light) 0%, var(--case-gold-dark) 100%);
+            border-radius: 20px;
+            border: 4px solid var(--case-red);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .brand-plate {
+            position: absolute;
+            top: 35px;
+            left: 45px;
+            background: #ebebeb;
+            border: 2px solid #333;
+            padding: 5px 8px;
+            border-radius: 4px;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .brand-logo {
+            font-family: "Arial Black", sans-serif;
+            font-size: 13px;
+            line-height: 1;
+            color: #000;
+            text-align: center;
+        }
+        .brand-logo span { color: #000; font-size: 9px; display: block; margin-top: 2px;}
+
+        .screen-bezel {
+            margin-top: 50px;
+            width: 520px;
+            height: 340px;
+            background: linear-gradient(to bottom, #f0e6c8, #d8c690);
+            border-radius: 15px;
+            border: 2px solid #5c4e2d;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .bezel-deco {
+            position: absolute;
+            width: 92%;
+            height: 92%;
+            border: 2px solid var(--case-red);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .bezel-text {
+            position: absolute;
+            top: 12px;
+            font-weight: bold;
+            color: #333;
+            font-size: 16px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .bezel-text-bottom {
+            position: absolute;
+            bottom: 12px;
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .lcd-screen {
+            width: 440px;
+            height: 280px;
+            background-color: var(--lcd-bg);
+            border-radius: 8px;
+            box-shadow: inset 3px 3px 8px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+
+        .layer-static {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .layer-lcd {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2;
+        }
+
+        svg { width: 100%; height: 100%; }
+        
+        .lcd-segment {
+            fill: var(--lcd-active);
+            opacity: var(--lcd-shadow);
+            transition: opacity 0.05s steps(1);
+            stroke-linecap: butt; 
+        }
+
+        .lcd-segment.active {
+            opacity: 0.88;
+            filter: drop-shadow(1px 1px 0px rgba(0,0,0,0.15));
+        }
+
+        .score-display {
+            font-family: 'Digital-7 Mono', monospace;
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+
+        .controls-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 50px;
+            box-sizing: border-box;
+            position: absolute;
+            bottom: 50px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-round {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff4d4d, #b30000);
+            border: 2px solid #5a0000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4), inset 0 2px 5px rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn-round:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 3px rgba(0,0,0,0.4), inset 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .small-btn-group {
+            position: absolute;
+            top: 45px;
+            right: 45px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        
+        .btn-small-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-small {
+            width: 32px; 
+            height: 22px;
+            border-radius: 12px;
+            background: #ddd;
+            border: 1px solid #999;
+            box-shadow: 0 2px 2px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+        .btn-small:active { background: #bbb; transform: translateY(1px); }
+
+        .label-small { font-size: 11px; color: #333; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <div class="device-case">
+        <div class="brand-plate">
+            <div class="brand-logo">RETRO<br>&<br>GAME<span>LCD SYSTEM</span></div>
+        </div>
+
+        <div class="small-btn-group">
+            <div class="btn-small-wrapper">
+                <div class="btn-small"></div>
+                <div class="label-small">GAME A</div>
+            </div>
+            <div class="btn-small-wrapper">
+                <div class="btn-small"></div>
+                <div class="label-small">GAME B</div>
+            </div>
+            <div class="btn-small-wrapper">
+                <div class="btn-small"></div>
+                <div class="label-small">TIME</div>
+            </div>
+        </div>
+
+        <div class="screen-bezel">
+            <div class="bezel-text">OCTOPUS</div>
+            <div class="bezel-deco"></div>
+            <div class="bezel-text-bottom">WIDE SCREEN</div>
+
+            <div class="lcd-screen">
+                
+                <div class="layer-static">
+                    <svg viewBox="0 0 440 280">
+                        <!-- Water -->
+                        <path d="M0 70 Q 20 65, 40 70 T 80 70 T 120 70 T 160 70 T 200 70 T 240 70 T 280 70 T 320 70 T 360 70 T 400 70 L 440 70 L 440 280 L 0 280 Z" fill="rgba(74, 156, 207, 0.3)" />
+                        <path d="M20 100 Q 40 95, 60 100" fill="none" stroke="var(--print-water)" stroke-width="3" opacity="0.9"/>
+                        <path d="M80 140 Q 100 135, 120 140" fill="none" stroke="var(--print-water)" stroke-width="3" opacity="0.9"/>
+                        <path d="M180 90 Q 200 85, 220 90" fill="none" stroke="var(--print-water)" stroke-width="3" opacity="0.9"/>
+                        <path d="M300 110 Q 320 105, 340 110" fill="none" stroke="var(--print-water)" stroke-width="3" opacity="0.9"/>
+                        
+                        <!-- Boat -->
+                        <path d="M50 60 L 150 60 L 140 78 L 60 78 Z" fill="var(--print-boat)" stroke="#5a2d0c" stroke-width="2"/>
+                        
+                        <!-- Wreck -->
+                        <g opacity="0.7">
+                            <path d="M380 160 L 390 130 L 395 135 L 390 165" fill="var(--print-wreck)" />
+                            <path d="M360 180 Q 390 170, 420 160 L 440 170 L 440 240 L 360 220 Z" fill="var(--print-wreck)" />
+                            <line x1="380" y1="180" x2="420" y2="170" stroke="#3e2b25" stroke-width="2" />
+                        </g>
+
+                        <!-- Seabed: Rises sharply on the left to meet rope -->
+                        <path d="M0 180 Q 60 185, 80 200 L 95 230 Q 120 240, 140 230 L 360 230 L 440 250 L 440 280 L 0 280 Z" fill="var(--print-boat)" opacity="0.9"/>
+
+                        <!-- Algae -->
+                        <path d="M80 210 Q 75 200, 80 190" fill="none" stroke="var(--print-algae)" stroke-width="3" stroke-linecap="round" />
+                        <path d="M90 235 Q 95 225, 90 215" fill="none" stroke="var(--print-algae)" stroke-width="3" stroke-linecap="round" />
+                        <path d="M200 230 Q 195 210, 205 190 Q 200 170, 205 160" fill="none" stroke="var(--print-algae)" stroke-width="3" stroke-linecap="round" />
+                        <path d="M300 230 Q 310 210, 300 190" fill="none" stroke="var(--print-algae)" stroke-width="3" stroke-linecap="round" />
+
+                        <!-- Treasure Chest (Lid opens right) -->
+                        <rect x="350" y="215" width="45" height="30" fill="var(--print-chest)" stroke="#5a2d0c" stroke-width="2"/>
+                        <path d="M355 215 Q 372 205, 390 215" fill="#ffd700" stroke="none" />
+                        <path d="M395 215 L 395 245 L 435 235 L 435 205 Z" fill="var(--print-chest)" stroke="#5a2d0c" stroke-width="2" opacity="0.9"/>
+                        <circle cx="372.5" cy="225" r="3" fill="gold" /> 
+
+                        <text x="25" y="265" font-family="'Digital-7 Mono', monospace" font-size="18" fill="#333" opacity="0.6">GAME A</text>
+                        <text x="25" y="250" font-family="'Digital-7 Mono', monospace" font-size="18" fill="#333" opacity="0.6">GAME B</text>
+                    </svg>
+                </div>
+
+                <div class="layer-lcd">
+                    <svg viewBox="0 0 440 280">
+                        
+                        <!-- Score -->
+                        <g transform="translate(260, 20)">
+                            <text x="0" y="30" font-size="50" class="lcd-segment score-display" id="score_bg">8888</text>
+                            <text x="0" y="30" font-size="50" class="lcd-segment active score-display" id="score_val">0</text>
+                        </g>
+
+                        <!-- LIVES (RESERVE DIVERS) - MOVED TO RIGHT SIDE OF BOAT -->
+                        <!-- Life 1 (Middle Spot) -->
+                        <circle cx="90" cy="45" r="8" class="lcd-segment active" id="life_1_head" />
+                        <line x1="90" y1="53" x2="90" y2="65" stroke="currentColor" stroke-width="3" class="lcd-segment active" id="life_1_body" />
+                        
+                        <!-- Life 2 (Right Spot) -->
+                        <circle cx="115" cy="45" r="8" class="lcd-segment active" id="life_2_head" />
+                        <line x1="115" y1="53" x2="115" y2="65" stroke="currentColor" stroke-width="3" class="lcd-segment active" id="life_2_body" />
+
+
+                        <!-- OCTOPUS -->
+                        <ellipse cx="330" cy="110" rx="42" ry="38" class="lcd-segment active" />
+                        <circle cx="320" cy="105" r="5" fill="var(--lcd-bg)" opacity="0.9" />
+                        <circle cx="345" cy="105" r="5" fill="var(--lcd-bg)" opacity="0.9" />
+
+                        <!-- TENTACLES -->
+                        
+                        <!-- Tentacle 1 (Top) -->
+                        <path d="M290 100 Q 250 80, 215 90" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t1_1" />
+                        <path d="M205 91 Q 180 100, 155 95" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t1_2" />
+                        <path d="M145 96 Q 110 90, 75 100" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t1_3" />
+
+                        <!-- Tentacle 2 (Mid) -->
+                        <path d="M290 110 Q 250 110, 224 119" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t2_1" />
+                        <path d="M216 121 Q 200 130, 184 134" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t2_2" />
+                        <path d="M176 136 Q 140 145, 75 160" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t2_3" />
+
+                        <!-- Tentacle 3 (Lower Mid) -->
+                        <path d="M295 125 Q 260 135, 235 148" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t3_1" />
+                        <path d="M225 152 Q 210 165, 195 180" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t3_2" />
+                        <path d="M188 187 L 180 195" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t3_3" />
+                        <path d="M176 195 L 125 215" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t3_4" />
+
+                        <!-- Tentacle 4 (Bottom) -->
+                        <path d="M305 140 Q 280 160, 264 176" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t4_1" />
+                        <path d="M256 184 L 243 197" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t4_2" />
+                        <path d="M237 203 L 233 217" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t4_3" />
+                        <path d="M227 223 Q 225 235, 218 215" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t4_4" />
+                        <path d="M215 210 L 205 205" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t4_5" />
+
+                        <!-- Tentacle 5 (Treasure) -->
+                        <path d="M340 140 L 340 158" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t5_1" />
+                        <path d="M340 162 L 340 178" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t5_2" />
+                        <path d="M340 182 L 340 198" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t5_3" />
+                        <path d="M340 202 L 340 213" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t5_4" />
+                        <path d="M338 216 L 330 220" stroke="currentColor" stroke-width="12" fill="none" class="lcd-segment" id="t5_5" />
+
+
+                        <!-- DIVER -->
+                        
+                        <!-- Pos 0: ACTIVE DIVER IN BOAT (Left Spot) -->
+                        <g id="diver_0" class="lcd-segment">
+                            <circle cx="65" cy="45" r="8" /> <!-- Head aligned with others -->
+                            <line x1="65" y1="53" x2="65" y2="65" stroke="currentColor" stroke-width="3" /> <!-- Body -->
+                            <!-- Standard sitting look -->
+                        </g>
+
+                        <!-- Pos 1: Rope Top (With Legs) -->
+                        <g id="diver_1" class="lcd-segment">
+                            <circle cx="60" cy="100" r="6" />
+                            <line x1="60" y1="106" x2="60" y2="120" stroke="currentColor" stroke-width="3" />
+                            <line x1="60" y1="60" x2="60" y2="94" stroke="currentColor" stroke-width="1" />
+                            <!-- Legs -->
+                            <path d="M60 120 L 52 126" stroke="currentColor" stroke-width="3" fill="none" />
+                            <path d="M60 120 L 68 126" stroke="currentColor" stroke-width="3" fill="none" />
+                        </g>
+
+                        <!-- Pos 2: Rope Bottom (With Legs) -->
+                        <g id="diver_2" class="lcd-segment">
+                            <circle cx="60" cy="160" r="6" /> 
+                            <line x1="60" y1="166" x2="60" y2="180" stroke="currentColor" stroke-width="3" />
+                            <line x1="60" y1="60" x2="60" y2="154" stroke="currentColor" stroke-width="1" />
+                            <!-- Legs -->
+                            <path d="M60 180 L 52 186" stroke="currentColor" stroke-width="3" fill="none" />
+                            <path d="M60 180 L 68 186" stroke="currentColor" stroke-width="3" fill="none" />
+                        </g>
+
+                        <!-- Pos 3: Floor Left -->
+                        <g id="diver_3" class="lcd-segment">
+                            <circle cx="110" cy="225" r="6" /> 
+                            <line x1="110" y1="231" x2="110" y2="245" stroke="currentColor" stroke-width="3" />
+                            <line x1="110" y1="245" x2="100" y2="255" stroke="currentColor" stroke-width="3" />
+                            <line x1="110" y1="245" x2="120" y2="255" stroke="currentColor" stroke-width="3" />
+                        </g>
+
+                        <!-- Pos 4: Floor Right - RAISED -->
+                        <g id="diver_4" class="lcd-segment">
+                            <circle cx="210" cy="215" r="6" /> 
+                            <line x1="210" y1="221" x2="210" y2="235" stroke="currentColor" stroke-width="3" />
+                            <line x1="210" y1="235" x2="200" y2="245" stroke="currentColor" stroke-width="3" />
+                            <line x1="210" y1="235" x2="220" y2="245" stroke="currentColor" stroke-width="3" />
+                        </g>
+
+                        <!-- Pos 5: Treasure Stand -->
+                        <g id="diver_5" class="lcd-segment">
+                            <circle cx="320" cy="220" r="6" />
+                            <line x1="320" y1="226" x2="320" y2="240" stroke="currentColor" stroke-width="3" />
+                            <line x1="320" y1="230" x2="340" y2="225" stroke="currentColor" stroke-width="3" /> 
+                        </g>
+                        
+                        <!-- Pos 6: GRAB (Action) -->
+                        <g id="diver_6" class="lcd-segment">
+                            <circle cx="330" cy="230" r="6" />
+                            <line x1="330" y1="236" x2="325" y2="245" stroke="currentColor" stroke-width="3" />
+                            <line x1="330" y1="236" x2="350" y2="236" stroke="currentColor" stroke-width="3" />
+                        </g>
+
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-row">
+            <div class="btn-group">
+                <div class="btn-round" id="btn-left"></div>
+                <div class="label">LEFT</div>
+            </div>
+            <div class="btn-group">
+                <div class="btn-round" id="btn-right"></div>
+                <div class="label">RIGHT</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- PROTOTYPE DEMO SCRIPT ---
+        // Updated to cycle all 5 tentacles to verify positions
+
+        let tick = 0;
+        
+        setInterval(() => {
+            tick++;
+            
+            // Cycle all segments of all tentacles for visual check
+            animateTentacle('t1_', 3, tick, 0);
+            animateTentacle('t2_', 3, tick, 1);
+            animateTentacle('t3_', 4, tick, 2);
+            animateTentacle('t4_', 5, tick, 3);
+            animateTentacle('t5_', 5, tick, 4);
+
+            document.getElementById('score_val').textContent = tick * 10;
+
+            // Flash the "Victory" diver briefly
+            if (tick % 20 === 0) {
+                toggleSegment('diver_0', true);
+                setTimeout(() => toggleSegment('diver_0', false), 500);
+            }
+
+        }, 400); 
+
+        function animateTentacle(prefix, length, tick, offset) {
+            const cycleLength = (length * 2);
+            const currentStep = (tick + offset) % cycleLength;
+            
+            let activeIndex = -1;
+            if (currentStep < length) {
+                activeIndex = currentStep; // Extending
+            } else {
+                activeIndex = length - (currentStep - length) - 1; // Retracting
+            }
+
+            for(let i=1; i<=length; i++) {
+                toggleSegment(prefix + i, false);
+            }
+            for(let i=1; i<=activeIndex+1; i++) {
+                toggleSegment(prefix + i, true);
+            }
+        }
+
+        function toggleSegment(id, isActive) {
+            const el = document.getElementById(id);
+            if (el) {
+                if (isActive) el.classList.add('active');
+                else el.classList.remove('active');
+            }
+        }
+
+        document.getElementById('btn-right').addEventListener('mousedown', () => {
+            toggleSegment('diver_3', false);
+            toggleSegment('diver_4', true);
+        });
+        
+        document.getElementById('btn-left').addEventListener('mousedown', () => {
+            toggleSegment('diver_4', false);
+            toggleSegment('diver_3', true);
+        });
+
+    </script>
+</body>
+</html>
